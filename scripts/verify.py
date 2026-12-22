@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import shutil
 import subprocess  # nosec B404: invokes Cargo for offline replay only
 from collections import Counter
@@ -143,10 +144,7 @@ def main():
         help="create new fixture directories only",
     )
     args = parser.parse_args()
-    cargo = shutil.which("cargo")
-    if cargo is None:
-        parser.error("Cargo must be installed and available on PATH")
-    cargo = Path(cargo).absolute()
+    cargo = find_cargo()
     fixtures = ROOT / "fixtures"
     snapshots = {seed: fixtures / f"seed-{seed}" for seed in SEEDS}
     if args.write_snapshots:
@@ -171,9 +169,20 @@ def main():
             publish_snapshots(staged)
 
 
+def find_cargo():
+    # Preserve relative PATH lookup from the Cargo child's working directory.
+    search_path = os.pathsep.join(str(ROOT / entry) for entry in os.get_exec_path())
+    cargo = shutil.which("cargo", path=search_path)
+    if cargo is None:
+        raise SystemExit("Cargo must be installed and available on PATH")
+    return Path(cargo).absolute()
+
+
 def run_seed(cargo, temporary, seed, repeat):
     directory = Path(temporary) / f"{seed}-{repeat}"
-    # The executable and flags are fixed, the seed is internal, and no shell is used.
+    # Cargo comes from the operator's PATH. Fixture input cannot select the
+    # executable or flags, and argv is passed without a shell.
+    # nosemgrep: dangerous-subprocess-use-audit
     subprocess.run(  # nosec B603
         [
             cargo,
