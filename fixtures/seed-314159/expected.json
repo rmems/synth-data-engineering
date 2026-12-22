@@ -1,0 +1,27 @@
+{
+  "format": "sqlite-repair-expected/1",
+  "lineage": "sqlite-completed-orders-v1",
+  "seed": 314159,
+  "rows": [
+    {
+      "customer_id": 1,
+      "completed_orders": 0
+    },
+    {
+      "customer_id": 2,
+      "completed_orders": 0
+    },
+    {
+      "customer_id": 3,
+      "completed_orders": 2
+    },
+    {
+      "customer_id": 4,
+      "completed_orders": 5
+    }
+  ],
+  "rejections": {
+    "dropped-customers": "missing zero-count customers 1 and 2",
+    "misattributed": "incorrect per-customer counts despite matching grand total"
+  }
+}

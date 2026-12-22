@@ -1,0 +1,10 @@
+---
+# These engines parse PostgreSQL or T-SQL. The replay job executes these
+# files with the pinned SQLite runtime.
+engines:
+  SQLint:
+    exclude_paths:
+      - "sql/*.sql"
+  tsqllint:
+    exclude_paths:
+      - "sql/*.sql"

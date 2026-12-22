@@ -1,0 +1,78 @@
+{
+  "format": "sqlite-repair-candidate/1",
+  "lineage": "sqlite-completed-orders-v1",
+  "split": "public-development",
+  "seed": 42,
+  "sqlite_version": "3.54.1",
+  "task": "Count completed orders for every customer, including customers with zero.",
+  "schema_sql": "PRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n    id INTEGER PRIMARY KEY\n) STRICT;\nCREATE TABLE orders (\n    id INTEGER PRIMARY KEY,\n    customer_id INTEGER NOT NULL REFERENCES customers(id),\n    status TEXT NOT NULL CHECK (status IN ('completed', 'canceled'))\n) STRICT;\n",
+  "customer_ids": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "orders": [
+    {
+      "id": 1,
+      "customer_id": 2,
+      "status": "canceled"
+    },
+    {
+      "id": 2,
+      "customer_id": 3,
+      "status": "completed"
+    },
+    {
+      "id": 3,
+      "customer_id": 4,
+      "status": "completed"
+    },
+    {
+      "id": 4,
+      "customer_id": 4,
+      "status": "canceled"
+    },
+    {
+      "id": 5,
+      "customer_id": 3,
+      "status": "canceled"
+    },
+    {
+      "id": 6,
+      "customer_id": 3,
+      "status": "completed"
+    },
+    {
+      "id": 7,
+      "customer_id": 4,
+      "status": "completed"
+    },
+    {
+      "id": 8,
+      "customer_id": 3,
+      "status": "completed"
+    },
+    {
+      "id": 9,
+      "customer_id": 3,
+      "status": "canceled"
+    },
+    {
+      "id": 10,
+      "customer_id": 3,
+      "status": "completed"
+    },
+    {
+      "id": 11,
+      "customer_id": 3,
+      "status": "canceled"
+    },
+    {
+      "id": 12,
+      "customer_id": 3,
+      "status": "completed"
+    }
+  ],
+  "faulty_query": "SELECT c.id, COUNT(o.id)\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.id\nWHERE o.status = 'completed'\nGROUP BY c.id\nORDER BY c.id;\n"
+}
