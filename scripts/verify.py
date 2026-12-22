@@ -53,6 +53,17 @@ def verify(directory, seed):
         candidate["split"] == "public-development",
         "public fixture must stay out of holdouts",
     )
+    orders = candidate["orders"]
+    require(
+        all(order["customer_id"] != 1 for order in orders),
+        "customer 1 must have no orders",
+    )
+    customer_2_orders = [order for order in orders if order["customer_id"] == 2]
+    require(
+        customer_2_orders
+        and all(order["status"] == "canceled" for order in customer_2_orders),
+        "customer 2 must have at least one order and all must be canceled",
+    )
     expected = reference(candidate)
     zero_ids = {row["customer_id"] for row in expected if row["completed_orders"] == 0}
     require(zero_ids == {1, 2}, "zero-count controls changed")
