@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shutil
 import subprocess  # nosec B404: invokes Cargo for offline replay only
 from collections import Counter
 from pathlib import Path
@@ -10,6 +11,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 LINEAGE = "sqlite-completed-orders-v1"
 SEEDS = (42, 314159)
+EXPECTED_FILENAME = "expected.json"
 TRACE_NAMES = ("dropped-customers", "misattributed", "repaired")
 
 
@@ -141,6 +143,10 @@ def main():
         help="create new fixture directories only",
     )
     args = parser.parse_args()
+    cargo = shutil.which("cargo")
+    if cargo is None:
+        parser.error("Cargo must be installed and available on PATH")
+    cargo = Path(cargo).absolute()
     fixtures = ROOT / "fixtures"
     snapshots = {seed: fixtures / f"seed-{seed}" for seed in SEEDS}
     if args.write_snapshots:
@@ -156,21 +162,21 @@ def main():
     ) as temporary:
         staged = {}
         for seed, snapshot in snapshots.items():
-            runs = [run_seed(temporary, seed, repeat) for repeat in (1, 2)]
+            runs = [run_seed(cargo, temporary, seed, repeat) for repeat in (1, 2)]
             compare_runs(runs, snapshot, seed, args.write_snapshots)
             staged[snapshot] = runs[0]
-            print(json.dumps(read_json(runs[0] / "expected.json"), sort_keys=True))
+            print(json.dumps(read_json(runs[0] / EXPECTED_FILENAME), sort_keys=True))
 
         if args.write_snapshots:
             publish_snapshots(staged)
 
 
-def run_seed(temporary, seed, repeat):
+def run_seed(cargo, temporary, seed, repeat):
     directory = Path(temporary) / f"{seed}-{repeat}"
     # The executable and flags are fixed, the seed is internal, and no shell is used.
     subprocess.run(  # nosec B603
         [
-            "cargo",
+            cargo,
             "run",
             "--quiet",
             "--locked",
@@ -182,12 +188,12 @@ def run_seed(temporary, seed, repeat):
         cwd=ROOT,
         check=True,
     )
-    write_json(directory / "expected.json", verify(directory, seed))
+    write_json(directory / EXPECTED_FILENAME, verify(directory, seed))
     return directory
 
 
 def compare_runs(runs, snapshot, seed, write_snapshots):
-    for name in ("candidate.json", "replay.json", "expected.json"):
+    for name in ("candidate.json", "replay.json", EXPECTED_FILENAME):
         first, second = (read_json(run / name) for run in runs)
         require(first == second, f"seed {seed} has nondeterministic {name}")
         if not write_snapshots:
