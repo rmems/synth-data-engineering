@@ -109,14 +109,7 @@ fn trace(db: &Connection, variant: &'static str, query: &'static str) -> rusqlit
 }
 
 fn replay(candidate: &Candidate) -> Result<Evidence, Box<dyn Error>> {
-    let mut db = Connection::open_in_memory()?;
-    let version: String = db.query_row("SELECT sqlite_version()", [], |row| row.get(0))?;
-    if version != SQLITE_VERSION {
-        return Err(format!("expected SQLite {SQLITE_VERSION}, got {version}").into());
-    }
-    db.execute_batch(candidate.schema_sql)?;
-    load_fixture(&mut db, candidate)?;
-    db.pragma_update(None, "query_only", true)?;
+    let db = open_fixture(candidate)?;
     Ok(Evidence {
         format: "sqlite-repair-replay/1",
         lineage: candidate.lineage,
@@ -128,6 +121,18 @@ fn replay(candidate: &Candidate) -> Result<Evidence, Box<dyn Error>> {
             trace(&db, "repaired", REPAIRED)?,
         ],
     })
+}
+
+fn open_fixture(candidate: &Candidate) -> Result<Connection, Box<dyn Error>> {
+    let mut db = Connection::open_in_memory()?;
+    let version: String = db.query_row("SELECT sqlite_version()", [], |row| row.get(0))?;
+    if version != SQLITE_VERSION {
+        return Err(format!("expected SQLite {SQLITE_VERSION}, got {version}").into());
+    }
+    db.execute_batch(candidate.schema_sql)?;
+    load_fixture(&mut db, candidate)?;
+    db.pragma_update(None, "query_only", true)?;
+    Ok(db)
 }
 
 fn load_fixture(db: &mut Connection, candidate: &Candidate) -> rusqlite::Result<()> {
