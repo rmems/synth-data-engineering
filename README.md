@@ -16,6 +16,8 @@ python scripts/verify.py
 
 The fetch primes Cargo's cache. The remaining commands run offline. The Python verifier runs each pinned seed twice, compares parsed JSON against the committed snapshots, and calculates expected counts directly from the input rows without SQLite. Replay a single fixture into a new directory with `cargo run --locked --offline -- 42 target/replay-42`.
 
+To create new snapshots, run `python scripts/verify.py --write-snapshots` with both `fixtures/seed-42` and `fixtures/seed-314159` absent. If an interruption during publication leaves just one directory, confirm it was created by that interrupted run, move it outside `fixtures/`, and retry with both paths absent. Keep any existing snapshots backed up before deliberately regenerating them.
+
 Each seed directory contains a versioned `candidate.json` (schema, input rows, and faulty query), `replay.json` (SQL and actual rows for all three variants), and `expected.json` (independently calculated rows and rejection reasons).
 
 | Seed | Expected counts for IDs 1–4 | Faulty LEFT JOIN output | Same-total wrong counts for IDs 1–4 |
