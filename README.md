@@ -27,7 +27,7 @@ The faulty WHERE clause drops both zero-count customers. Moving the status predi
 
 ## Provenance and scope
 
-Both seeds and every query variant belong to a single public development lineage, `sqlite-completed-orders-v1`. The verifier checks that identity and the public-development split on both fixtures. Exclude the entire lineage from scored holdouts, including future seeds and walkthroughs. This pilot creates zero holdout or training records. The rows are freshly generated from the checked-in code and schema. No external datasets, personal records, model calls, or Factory artifacts enter the fixture. Replay evidence grants no training or dataset release permissions.
+Both seeds and every query variant belong to a single public development lineage, `sqlite-completed-orders-v1`. For each seed, the verifier checks the lineage in both the candidate and replay records and checks the public-development split in the candidate record. Exclude the entire lineage from scored holdouts, including future seeds and walkthroughs. This pilot creates zero holdout or training records. The rows are freshly generated from the checked-in code and schema. No external datasets, personal records, model calls, or Factory artifacts enter the fixture. Replay evidence grants no training or dataset release permissions.
 
 Coverage is one read-only aggregate repair. No general-purpose solver or SQL runner is exposed. Replay runs only checked-in queries, with SQLite set to query-only after fixture load. Window functions, migrations, ETL, transaction-recovery tasks, and independent verification of future scored holdouts remain follow-up work.
 

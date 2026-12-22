@@ -124,7 +124,12 @@ def main():
             "snapshot directories must be absent",
         )
 
-    with TemporaryDirectory() as temporary:
+        fixtures.mkdir(exist_ok=True)
+
+    with TemporaryDirectory(
+        dir=fixtures if args.write_snapshots else None
+    ) as temporary:
+        staged = {}
         for seed, snapshot in snapshots.items():
             runs = []
             for repeat in (1, 2):
@@ -147,17 +152,27 @@ def main():
                 write_json(directory / "expected.json", expected)
                 runs.append(directory)
 
-            if args.write_snapshots:
-                snapshot.mkdir(parents=True)
             for name in ("candidate.json", "replay.json", "expected.json"):
                 first, second = (read_json(run / name) for run in runs)
                 require(first == second, f"seed {seed} has nondeterministic {name}")
-                if args.write_snapshots:
-                    write_json(snapshot / name, first)
-                require(
-                    read_json(snapshot / name) == first, f"seed {seed} changed {name}"
-                )
+                if not args.write_snapshots:
+                    require(
+                        read_json(snapshot / name) == first,
+                        f"seed {seed} changed {name}",
+                    )
+            staged[snapshot] = runs[0]
             print(json.dumps(expected, sort_keys=True))
+
+        if args.write_snapshots:
+            published = []
+            try:
+                for snapshot, directory in staged.items():
+                    directory.rename(snapshot)
+                    published.append((snapshot, directory))
+            except OSError:
+                for snapshot, directory in reversed(published):
+                    snapshot.rename(directory)
+                raise
 
 
 if __name__ == "__main__":
