@@ -2,6 +2,33 @@
 
 SQL, ETL workflows, and data repair belong here, with synthetic examples and checks for data correctness.
 
-Synthetic Factory (synthetic-factory) is the source for selective extraction into this repository. Its long-term architecture remains open. No content has been extracted during this initialization.
+## Offline SQLite repair pilot
 
-This repository currently contains only this README. No datasets or training eligibility are established yet.
+[Rust](src/main.rs) creates a fresh in-memory SQLite database from a fixed schema and seed, then runs three project-authored queries. The fixture includes a customer with no orders, a customer with only canceled orders, and customers with completed orders. The schema and all queries are under [sql/](sql/). Cargo locks bundled SQLite at 3.46.0, and replay checks the runtime version.
+
+Run from the repository root with a Rust toolchain, a C compiler, and Python 3.11 or later.
+
+```sh
+cargo fetch --locked
+cargo test --locked --offline
+python scripts/verify.py
+```
+
+The fetch primes Cargo's cache. The remaining commands run offline. The Python verifier runs each pinned seed twice, compares parsed JSON against the committed snapshots, and calculates expected counts directly from the input rows without SQLite. Replay a single fixture into a new directory with `cargo run --locked --offline -- 42 target/replay-42`.
+
+Each seed directory contains a versioned `candidate.json` (schema, input rows, and faulty query), `replay.json` (SQL and actual rows for all three variants), and `expected.json` (independently calculated rows and rejection reasons).
+
+| Seed | Expected counts for IDs 1–4 | Faulty LEFT JOIN output | Same-total wrong counts for IDs 1–4 |
+| --- | --- | --- | --- |
+| 42 | 0, 0, 5, 2 | 3 → 5, 4 → 2 | 0, 5, 2, 0 |
+| 314159 | 0, 0, 2, 5 | 3 → 2, 4 → 5 | 0, 2, 5, 0 |
+
+The faulty WHERE clause drops both zero-count customers. Moving the status predicate into the JOIN preserves them, and counting the matched order ID yields zero for an unmatched row. The shifted join key produces the right grand total of seven for both seeds while assigning completed orders to the wrong customers.
+
+## Provenance and scope
+
+Both seeds and every query variant belong to a single public development lineage, `sqlite-completed-orders-v1`. The verifier checks that identity and the public-development split on both fixtures. Exclude the entire lineage from scored holdouts, including future seeds and walkthroughs. This pilot creates zero holdout or training records. The rows are freshly generated from the checked-in code and schema. No external datasets, personal records, model calls, or Factory artifacts enter the fixture. Replay evidence grants no training or dataset release permissions.
+
+Coverage is one read-only aggregate repair. No general-purpose solver or SQL runner is exposed. Replay runs only checked-in queries, with SQLite set to query-only after fixture load. Window functions, migrations, ETL, transaction-recovery tasks, and independent verification of future scored holdouts remain follow-up work.
+
+See the [Factory reuse map](docs/factory-reuse.md). The teaching and downstream consumption trackers are [agoge-forger #240](https://github.com/rmems/agoge-forger/issues/240) and [porukka #253](https://github.com/rmems/porukka/issues/253).

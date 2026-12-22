@@ -1,0 +1,66 @@
+{
+  "format": "sqlite-repair-replay/1",
+  "lineage": "sqlite-completed-orders-v1",
+  "seed": 314159,
+  "sqlite_version": "3.46.0",
+  "traces": [
+    {
+      "variant": "dropped-customers",
+      "query": "SELECT c.id, COUNT(o.id)\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.id\nWHERE o.status = 'completed'\nGROUP BY c.id\nORDER BY c.id;\n",
+      "rows": [
+        {
+          "customer_id": 3,
+          "completed_orders": 2
+        },
+        {
+          "customer_id": 4,
+          "completed_orders": 5
+        }
+      ]
+    },
+    {
+      "variant": "misattributed",
+      "query": "SELECT c.id, COUNT(o.id)\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.id + 1 AND o.status = 'completed'\nGROUP BY c.id\nORDER BY c.id;\n",
+      "rows": [
+        {
+          "customer_id": 1,
+          "completed_orders": 0
+        },
+        {
+          "customer_id": 2,
+          "completed_orders": 2
+        },
+        {
+          "customer_id": 3,
+          "completed_orders": 5
+        },
+        {
+          "customer_id": 4,
+          "completed_orders": 0
+        }
+      ]
+    },
+    {
+      "variant": "repaired",
+      "query": "SELECT c.id, COUNT(o.id)\nFROM customers AS c\nLEFT JOIN orders AS o ON o.customer_id = c.id AND o.status = 'completed'\nGROUP BY c.id\nORDER BY c.id;\n",
+      "rows": [
+        {
+          "customer_id": 1,
+          "completed_orders": 0
+        },
+        {
+          "customer_id": 2,
+          "completed_orders": 0
+        },
+        {
+          "customer_id": 3,
+          "completed_orders": 2
+        },
+        {
+          "customer_id": 4,
+          "completed_orders": 5
+        }
+      ]
+    }
+  ]
+}
