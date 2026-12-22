@@ -201,12 +201,18 @@ def run_seed(cargo, temporary, seed, repeat):
     return directory
 
 
+def canonical_json(path):
+    return json.dumps(read_json(path), sort_keys=True)
+
+
 def compare_runs(runs, snapshot, seed, write_snapshots):
     for name in ("candidate.json", "replay.json", EXPECTED_FILENAME):
-        first, second = (read_json(run / name) for run in runs)
+        first, second = (canonical_json(run / name) for run in runs)
         require(first == second, f"seed {seed} has nondeterministic {name}")
         if not write_snapshots:
-            require(read_json(snapshot / name) == first, f"seed {seed} changed {name}")
+            require(
+                canonical_json(snapshot / name) == first, f"seed {seed} changed {name}"
+            )
 
 
 def publish_snapshots(staged):
