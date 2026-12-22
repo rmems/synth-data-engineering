@@ -2,7 +2,7 @@
 
 import argparse
 import json
-import subprocess
+import subprocess  # nosec B404: invokes Cargo for offline replay only
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -36,9 +36,7 @@ def reference(candidate):
     ]
 
 
-def verify(directory, seed):
-    candidate = read_json(directory / "candidate.json")
-    replay = read_json(directory / "replay.json")
+def verify_identity(candidate, replay, seed):
     require(
         candidate["format"] == "sqlite-repair-candidate/1", "unknown candidate format"
     )
@@ -53,7 +51,9 @@ def verify(directory, seed):
         candidate["split"] == "public-development",
         "public fixture must stay out of holdouts",
     )
-    orders = candidate["orders"]
+
+
+def verify_zero_order_controls(orders):
     require(
         all(order["customer_id"] != 1 for order in orders),
         "customer 1 must have no orders",
@@ -64,7 +64,9 @@ def verify(directory, seed):
         and all(order["status"] == "canceled" for order in customer_2_orders),
         "customer 2 must have at least one order and all must be canceled",
     )
-    expected = reference(candidate)
+
+
+def verify_traces(candidate, replay, expected):
     zero_ids = {row["customer_id"] for row in expected if row["completed_orders"] == 0}
     require(zero_ids == {1, 2}, "zero-count controls changed")
     traces = replay["traces"]
@@ -86,16 +88,29 @@ def verify(directory, seed):
         == [row for row in expected if row["customer_id"] not in zero_ids],
         "LEFT JOIN negative control must omit the zero-count customers",
     )
+    verify_shifted_counts(candidate, shifted["rows"], expected)
+
+
+def verify_shifted_counts(candidate, rows, expected):
     require(
-        [row["customer_id"] for row in shifted["rows"]] == candidate["customer_ids"],
+        [row["customer_id"] for row in rows] == candidate["customer_ids"],
         "same-total control must include every customer",
     )
     require(
-        shifted["rows"] != expected
-        and sum(row["completed_orders"] for row in shifted["rows"])
+        rows != expected
+        and sum(row["completed_orders"] for row in rows)
         == sum(row["completed_orders"] for row in expected),
         "same-total control must disagree by customer and agree in aggregate",
     )
+
+
+def verify(directory, seed):
+    candidate = read_json(directory / "candidate.json")
+    replay = read_json(directory / "replay.json")
+    verify_identity(candidate, replay, seed)
+    verify_zero_order_controls(candidate["orders"])
+    expected = reference(candidate)
+    verify_traces(candidate, replay, expected)
     return {
         "format": "sqlite-repair-expected/1",
         "lineage": LINEAGE,
@@ -131,48 +146,54 @@ def main():
     ) as temporary:
         staged = {}
         for seed, snapshot in snapshots.items():
-            runs = []
-            for repeat in (1, 2):
-                directory = Path(temporary) / f"{seed}-{repeat}"
-                subprocess.run(
-                    [
-                        "cargo",
-                        "run",
-                        "--quiet",
-                        "--locked",
-                        "--offline",
-                        "--",
-                        str(seed),
-                        directory,
-                    ],
-                    cwd=ROOT,
-                    check=True,
-                )
-                expected = verify(directory, seed)
-                write_json(directory / "expected.json", expected)
-                runs.append(directory)
-
-            for name in ("candidate.json", "replay.json", "expected.json"):
-                first, second = (read_json(run / name) for run in runs)
-                require(first == second, f"seed {seed} has nondeterministic {name}")
-                if not args.write_snapshots:
-                    require(
-                        read_json(snapshot / name) == first,
-                        f"seed {seed} changed {name}",
-                    )
+            runs = [run_seed(temporary, seed, repeat) for repeat in (1, 2)]
+            compare_runs(runs, snapshot, seed, args.write_snapshots)
             staged[snapshot] = runs[0]
-            print(json.dumps(expected, sort_keys=True))
+            print(json.dumps(read_json(runs[0] / "expected.json"), sort_keys=True))
 
         if args.write_snapshots:
-            published = []
-            try:
-                for snapshot, directory in staged.items():
-                    directory.rename(snapshot)
-                    published.append((snapshot, directory))
-            except OSError:
-                for snapshot, directory in reversed(published):
-                    snapshot.rename(directory)
-                raise
+            publish_snapshots(staged)
+
+
+def run_seed(temporary, seed, repeat):
+    directory = Path(temporary) / f"{seed}-{repeat}"
+    # The executable and flags are fixed, the seed is internal, and no shell is used.
+    subprocess.run(  # nosec B603
+        [
+            "cargo",
+            "run",
+            "--quiet",
+            "--locked",
+            "--offline",
+            "--",
+            str(seed),
+            directory,
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+    write_json(directory / "expected.json", verify(directory, seed))
+    return directory
+
+
+def compare_runs(runs, snapshot, seed, write_snapshots):
+    for name in ("candidate.json", "replay.json", "expected.json"):
+        first, second = (read_json(run / name) for run in runs)
+        require(first == second, f"seed {seed} has nondeterministic {name}")
+        if not write_snapshots:
+            require(read_json(snapshot / name) == first, f"seed {seed} changed {name}")
+
+
+def publish_snapshots(staged):
+    published = []
+    try:
+        for snapshot, directory in staged.items():
+            directory.rename(snapshot)
+            published.append((snapshot, directory))
+    except OSError:
+        for snapshot, directory in reversed(published):
+            snapshot.rename(directory)
+        raise
 
 
 if __name__ == "__main__":

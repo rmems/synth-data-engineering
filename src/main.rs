@@ -115,17 +115,7 @@ fn replay(candidate: &Candidate) -> Result<Evidence, Box<dyn Error>> {
         return Err(format!("expected SQLite {SQLITE_VERSION}, got {version}").into());
     }
     db.execute_batch(candidate.schema_sql)?;
-    let transaction = db.transaction()?;
-    for id in candidate.customer_ids {
-        transaction.execute("INSERT INTO customers (id) VALUES (?1)", [id])?;
-    }
-    for order in &candidate.orders {
-        transaction.execute(
-            "INSERT INTO orders (id, customer_id, status) VALUES (?1, ?2, ?3)",
-            params![order.id, order.customer_id, order.status],
-        )?;
-    }
-    transaction.commit()?;
+    load_fixture(&mut db, candidate)?;
     db.pragma_update(None, "query_only", true)?;
     Ok(Evidence {
         format: "sqlite-repair-replay/1",
@@ -140,6 +130,20 @@ fn replay(candidate: &Candidate) -> Result<Evidence, Box<dyn Error>> {
     })
 }
 
+fn load_fixture(db: &mut Connection, candidate: &Candidate) -> rusqlite::Result<()> {
+    let transaction = db.transaction()?;
+    for id in candidate.customer_ids {
+        transaction.execute("INSERT INTO customers (id) VALUES (?1)", [id])?;
+    }
+    for order in &candidate.orders {
+        transaction.execute(
+            "INSERT INTO orders (id, customer_id, status) VALUES (?1, ?2, ?3)",
+            params![order.id, order.customer_id, order.status],
+        )?;
+    }
+    transaction.commit()
+}
+
 fn write_json(path: &Path, record: &impl Serialize) -> Result<(), Box<dyn Error>> {
     let json = serde_json::to_string_pretty(record)?;
     fs::write(path, json + "\n")?;
@@ -147,7 +151,8 @@ fn write_json(path: &Path, record: &impl Serialize) -> Result<(), Box<dyn Error>
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let mut args = env::args_os().skip(1);
+    // Discard argv[0]. The remaining values select the fixture seed and output directory.
+    let mut args = env::args_os().skip(1); // nosemgrep: args-os
     let (Some(seed), Some(output), None) = (args.next(), args.next(), args.next()) else {
         return Err("usage: sqlite-repair-pilot SEED NEW_OUTPUT_DIRECTORY".into());
     };
