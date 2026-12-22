@@ -2,7 +2,7 @@
   "format": "sqlite-repair-replay/1",
   "lineage": "sqlite-completed-orders-v1",
   "seed": 42,
-  "sqlite_version": "3.46.0",
+  "sqlite_version": "3.54.1",
   "traces": [
     {
       "variant": "dropped-customers",

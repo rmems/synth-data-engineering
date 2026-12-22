@@ -3,7 +3,7 @@
   "lineage": "sqlite-completed-orders-v1",
   "split": "public-development",
   "seed": 314159,
-  "sqlite_version": "3.46.0",
+  "sqlite_version": "3.54.1",
   "task": "Count completed orders for every customer, including customers with zero.",
   "schema_sql": "PRAGMA foreign_keys = ON;\nCREATE TABLE customers (\n    id INTEGER PRIMARY KEY\n) STRICT;\nCREATE TABLE orders (\n    id INTEGER PRIMARY KEY,\n    customer_id INTEGER NOT NULL REFERENCES customers(id),\n    status TEXT NOT NULL CHECK (status IN ('completed', 'canceled'))\n) STRICT;\n",
   "customer_ids": [

@@ -48,7 +48,7 @@ def verify(directory, seed):
             record["lineage"] == LINEAGE and record["seed"] == seed,
             "record identity mismatch",
         )
-        require(record["sqlite_version"] == "3.46.0", "unexpected SQLite version")
+        require(record["sqlite_version"] == "3.54.1", "unexpected SQLite version")
     require(
         candidate["split"] == "public-development",
         "public fixture must stay out of holdouts",

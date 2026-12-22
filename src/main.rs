@@ -6,7 +6,7 @@ const SCHEMA: &str = include_str!("../sql/schema.sql");
 const FAULTY: &str = include_str!("../sql/dropped_customers.sql");
 const REPAIRED: &str = include_str!("../sql/repaired.sql");
 const MISATTRIBUTED: &str = include_str!("../sql/misattributed.sql");
-const SQLITE_VERSION: &str = "3.46.0";
+const SQLITE_VERSION: &str = "3.54.1";
 const LINEAGE: &str = "sqlite-completed-orders-v1";
 
 #[derive(Serialize)]

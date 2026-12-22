@@ -4,7 +4,7 @@ SQL, ETL workflows, and data repair belong here, with synthetic examples and che
 
 ## Offline SQLite repair pilot
 
-[Rust](src/main.rs) creates a fresh in-memory SQLite database from a fixed schema and seed, then runs three project-authored queries. The fixture includes a customer with no orders, a customer with only canceled orders, and customers with completed orders. The schema and all queries are under [sql/](sql/). Cargo locks bundled SQLite at 3.46.0, and replay checks the runtime version.
+[Rust](src/main.rs) creates a fresh in-memory SQLite database from a fixed schema and seed, then runs three project-authored queries. The fixture includes a customer with no orders, a customer with only canceled orders, and customers with completed orders. The schema and all queries are under [sql/](sql/). Cargo locks bundled SQLite at 3.54.1, and replay checks the runtime version.
 
 Run from the repository root with a Rust toolchain, a C compiler, and Python 3.11 or later.
 
