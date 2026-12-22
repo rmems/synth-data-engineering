@@ -3,6 +3,7 @@
 import argparse
 import json
 import subprocess  # nosec B404: invokes Cargo for offline replay only
+from collections import Counter
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -95,6 +96,15 @@ def verify_shifted_counts(candidate, rows, expected):
     require(
         [row["customer_id"] for row in rows] == candidate["customer_ids"],
         "same-total control must include every customer",
+    )
+    counts = Counter(
+        order["customer_id"] - 1
+        for order in candidate["orders"]
+        if order["status"] == "completed"
+    )
+    require(
+        all(row["completed_orders"] == counts[row["customer_id"]] for row in rows),
+        "same-total control must match the shifted join over candidate orders",
     )
     require(
         rows != expected
