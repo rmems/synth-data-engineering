@@ -66,6 +66,27 @@ def blinded_task(candidate):
     return {"task": task, "task_sha256": digest(task)}
 
 
+def row_has_integer_fields(row):
+    if not isinstance(row, dict) or row.keys() != ROW_KEYS:
+        return False
+    return all(type(row[key]) is int for key in ROW_KEYS)
+
+
+def compare_rows(rows, expected):
+    returned = Counter((row["customer_id"], row["completed_orders"]) for row in rows)
+    wanted = Counter((row["customer_id"], row["completed_orders"]) for row in expected)
+    if returned == wanted:
+        return "passed", "all customer/count rows match with multiplicity"
+
+    customer_ids = {row["customer_id"] for row in rows}
+    if len(customer_ids) != len(rows):
+        return "rejected", "duplicate customer rows"
+    zero_ids = {row["customer_id"] for row in expected if row["completed_orders"] == 0}
+    if zero_ids - customer_ids:
+        return "rejected", "missing zero-count customer"
+    return "rejected", "per-customer counts differ"
+
+
 def verdict(response, task_sha256, expected):
     if not isinstance(response, dict) or response.get("format") != FORMAT:
         return "unverified", "missing or unsupported response format"
@@ -74,28 +95,13 @@ def verdict(response, task_sha256, expected):
         return "unverified", "missing task digest"
     if binding != task_sha256:
         return "rejected", "task digest mismatch"
-    if "proposed_sql" in response and not isinstance(response["proposed_sql"], str):
+    if not isinstance(response.get("proposed_sql", ""), str):
         return "unverified", "proposed_sql must be text"
-    rows = response.get("rows")
-    if not isinstance(rows, list) or any(
-        not isinstance(row, dict)
-        or row.keys() != ROW_KEYS
-        or type(row["customer_id"]) is not int
-        or type(row["completed_orders"]) is not int
-        for row in rows
-    ):
-        return "unverified", "missing or invalid customer/count rows"
 
-    returned = Counter((row["customer_id"], row["completed_orders"]) for row in rows)
-    wanted = Counter((row["customer_id"], row["completed_orders"]) for row in expected)
-    if returned == wanted:
-        return "passed", "all customer/count rows match with multiplicity"
-    customer_ids = {row["customer_id"] for row in rows}
-    if len(customer_ids) != len(rows):
-        return "rejected", "duplicate customer rows"
-    if any(count == 0 and customer_id not in customer_ids for customer_id, count in wanted):
-        return "rejected", "missing zero-count customer"
-    return "rejected", "per-customer counts differ"
+    rows = response.get("rows")
+    if not isinstance(rows, list) or not all(map(row_has_integer_fields, rows)):
+        return "unverified", "missing or invalid customer/count rows"
+    return compare_rows(rows, expected)
 
 
 def evidence(candidate, task_sha256, case, response):

@@ -25,6 +25,6 @@ jobs:
       - name: Verify blinded rehearsal determinism
         shell: bash
         run: |
-          first=$(python -B scripts/verify_blinded.py)
-          second=$(python -B scripts/verify_blinded.py)
+          first=$(python -B scripts/verify_blinded.py) || exit 1
+          second=$(python -B scripts/verify_blinded.py) || exit 1
           test "$first" = "$second"
