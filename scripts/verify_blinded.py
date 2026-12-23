@@ -104,12 +104,19 @@ def verdict(response, task_sha256, expected):
     return compare_rows(rows, expected)
 
 
+def response_origin(response):
+    if isinstance(response, dict) and response.get("origin") == "simulated":
+        return "simulated"
+    return "unspecified"
+
+
 def evidence(candidate, task_sha256, case, response):
     expected = reference(candidate)
     status, reason = verdict(response, task_sha256, expected)
     record = {
         "format": "sqlite-repair-verifier-evidence/1",
         "case": case,
+        "origin": response_origin(response),
         "seed": candidate["seed"],
         "family": LINEAGE,
         "split": SPLIT,
@@ -127,9 +134,9 @@ def evidence(candidate, task_sha256, case, response):
 
 
 def simulated_evidence(candidate, task_sha256, case, response):
-    require(response.get("origin") == "simulated", "missing simulated label")
     result = evidence(candidate, task_sha256, case, response)
-    return {**result, "origin": "simulated"}
+    require(result["origin"] == "simulated", "missing simulated label")
+    return result
 
 
 def rehearsal():
@@ -187,7 +194,7 @@ def main():
         task_sha256 = blinded_task(candidate)["task_sha256"]
         try:
             response = read_json(Path(response_path))
-            result = evidence(candidate, task_sha256, "recorded-return", response)
+            result = evidence(candidate, task_sha256, "standalone-response", response)
         except (OSError, ValueError):
             result = {"status": "unverified", "reason": "unreadable or invalid JSON response"}
         print(canonical(result))

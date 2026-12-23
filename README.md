@@ -70,8 +70,9 @@ The source fixture revision is `0679786ed1df108c050e96a132c12ebf52c72e02` in
 `rmems/synth-data-engineering`. Evidence includes SHA-256 digests of the source
 candidate, task object, proposal, independently counted rows and verdict
 record. These use UTF-8 JSON with sorted keys, compact separators, ASCII
-escapes and no trailing newline. The verdict digest covers the evidence fields
-before the digest and the rehearsal's outer simulated label are appended.
+escapes and no trailing newline. The verdict digest covers all evidence fields,
+including the simulated label when present in the response, before the digest
+itself is appended. Other response origins are recorded as unspecified.
 The [provenance and scope](#provenance-and-scope) section records the origin of
 the toy rows. The entire family and all derived responses stay in public
 development and are excluded from scored holdouts.
