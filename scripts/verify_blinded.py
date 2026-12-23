@@ -126,6 +126,12 @@ def evidence(candidate, task_sha256, case, response):
     return {**record, "verifier_evidence_sha256": digest(record)}
 
 
+def simulated_evidence(candidate, task_sha256, case, response):
+    require(response.get("origin") == "simulated", "missing simulated label")
+    result = evidence(candidate, task_sha256, case, response)
+    return {**result, "origin": "simulated"}
+
+
 def rehearsal():
     examples = read_json(RESPONSES / "demonstrations.json")
     negatives = read_json(RESPONSES / "negative-controls.json")
@@ -134,10 +140,9 @@ def rehearsal():
         candidate = load_candidate(seed)
         task_sha256 = blinded_task(candidate)["task_sha256"]
         example = examples[str(seed)]
-        require(example["origin"] == "simulated", "missing simulated label")
         require(example["rows"] != reference(candidate), "demonstration must permute rows")
-        result = evidence(candidate, task_sha256, "permuted-correct", example)
-        report["demonstrations"].append({**result, "origin": "simulated"})
+        result = simulated_evidence(candidate, task_sha256, "permuted-correct", example)
+        report["demonstrations"].append(result)
         require(result["status"] == "passed", f"seed {seed} demonstration failed: {result}")
 
         controls = negatives[str(seed)]
@@ -151,9 +156,8 @@ def rehearsal():
             *controls.items(),
             ("other-seed", examples[str(other_seed)]),
         ):
-            require(response["origin"] == "simulated", "missing simulated label")
-            result = evidence(candidate, task_sha256, name, response)
-            report["negative_controls"].append({**result, "origin": "simulated"})
+            result = simulated_evidence(candidate, task_sha256, name, response)
+            report["negative_controls"].append(result)
             reason = NEGATIVE_CASES.get(name, "task digest mismatch")
             require(
                 (result["status"], result["reason"]) == ("rejected", reason),
