@@ -1,0 +1,72 @@
+{
+  "42": {
+    "lost-zero": {
+      "format": "sqlite-repair-response/1",
+      "origin": "simulated",
+      "task_sha256": "abf9f6274b9f945ffc7632fd39205f64fe55a0be199c5a8eff7784faf9ab5de7",
+      "rows": [
+        { "customer_id": 2, "completed_orders": 0 },
+        { "customer_id": 3, "completed_orders": 5 },
+        { "customer_id": 4, "completed_orders": 2 }
+      ]
+    },
+    "same-total-swap": {
+      "format": "sqlite-repair-response/1",
+      "origin": "simulated",
+      "task_sha256": "abf9f6274b9f945ffc7632fd39205f64fe55a0be199c5a8eff7784faf9ab5de7",
+      "rows": [
+        { "customer_id": 1, "completed_orders": 0 },
+        { "customer_id": 2, "completed_orders": 0 },
+        { "customer_id": 3, "completed_orders": 2 },
+        { "customer_id": 4, "completed_orders": 5 }
+      ]
+    },
+    "duplicate-row": {
+      "format": "sqlite-repair-response/1",
+      "origin": "simulated",
+      "task_sha256": "abf9f6274b9f945ffc7632fd39205f64fe55a0be199c5a8eff7784faf9ab5de7",
+      "rows": [
+        { "customer_id": 1, "completed_orders": 0 },
+        { "customer_id": 2, "completed_orders": 0 },
+        { "customer_id": 3, "completed_orders": 5 },
+        { "customer_id": 4, "completed_orders": 2 },
+        { "customer_id": 1, "completed_orders": 0 }
+      ]
+    }
+  },
+  "314159": {
+    "lost-zero": {
+      "format": "sqlite-repair-response/1",
+      "origin": "simulated",
+      "task_sha256": "3127d3cbd096049d852bc1a9c88ebc212ba27c93822ae4c20549e7818771549e",
+      "rows": [
+        { "customer_id": 2, "completed_orders": 0 },
+        { "customer_id": 3, "completed_orders": 2 },
+        { "customer_id": 4, "completed_orders": 5 }
+      ]
+    },
+    "same-total-swap": {
+      "format": "sqlite-repair-response/1",
+      "origin": "simulated",
+      "task_sha256": "3127d3cbd096049d852bc1a9c88ebc212ba27c93822ae4c20549e7818771549e",
+      "rows": [
+        { "customer_id": 1, "completed_orders": 0 },
+        { "customer_id": 2, "completed_orders": 0 },
+        { "customer_id": 3, "completed_orders": 5 },
+        { "customer_id": 4, "completed_orders": 2 }
+      ]
+    },
+    "duplicate-row": {
+      "format": "sqlite-repair-response/1",
+      "origin": "simulated",
+      "task_sha256": "3127d3cbd096049d852bc1a9c88ebc212ba27c93822ae4c20549e7818771549e",
+      "rows": [
+        { "customer_id": 1, "completed_orders": 0 },
+        { "customer_id": 2, "completed_orders": 0 },
+        { "customer_id": 3, "completed_orders": 2 },
+        { "customer_id": 4, "completed_orders": 5 },
+        { "customer_id": 1, "completed_orders": 0 }
+      ]
+    }
+  }
+}
