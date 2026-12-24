@@ -34,3 +34,53 @@ Both seeds and every query variant belong to a single public development lineage
 Coverage is one read-only aggregate repair. No general-purpose solver or SQL runner is exposed. Replay runs only checked-in queries, with SQLite set to query-only after fixture load. Window functions, migrations, ETL, transaction-recovery tasks, and independent verification of future scored holdouts remain follow-up work.
 
 See the [Factory reuse map](docs/factory-reuse.md). The teaching and downstream consumption trackers are [agoge-forger #240](https://github.com/rmems/agoge-forger/issues/240) and [porukka #253](https://github.com/rmems/porukka/issues/253).
+
+## Blinded repair rehearsal
+
+Run `python -B scripts/verify_blinded.py` from the repository root. It uses the two
+existing Rust-generated input snapshots and the independent Python row counter.
+The command emits a canonical JSON report with demonstrations, negative controls,
+and counts. It has no dependencies beyond Python and executes no SQL. The
+original Rust replay remains the entry point for executing the trusted variants.
+
+- `python -B scripts/verify_blinded.py --task 42` produces the prompt envelope.
+  Seed `314159` uses the same command with its seed. Share only that output
+  with the solver. It contains the schema, allowed rows, faulty query and
+  response contract.
+- `fixtures/blinded/demonstrations.json` holds simulated authored responses in
+  permuted row order. `fixtures/blinded/negative-controls.json` holds the paired
+  missing-zero, same-total swap and duplicate-row responses. The verifier also
+  tries the other seed's demonstration as a negative control.
+- `python -B scripts/verify_blinded.py --score 42 response.json` scores one
+  standalone response object from a local file. Exit codes are 0 for passed,
+  1 for rejected and 2 for unverified. Any `proposed_sql` is inert text.
+
+Two offline runs produced identical canonical reports for seeds `42` and
+`314159`. Each run recorded **2 passed, 8 rejected and 0 unverified**. Each
+seed's correct permutation passed. The four rejections per seed covered a
+missing zero-count customer, a same-total swap, a duplicate row and a
+response bound to the other seed.
+
+The report is written to standard output. To save a local copy, redirect it
+to `target/blinded-rehearsal.json` after creating `target/` if needed. That
+directory is Git-ignored. The source snapshots and authored responses under
+`fixtures/` are the versioned inputs.
+
+The source fixture revision is `0679786ed1df108c050e96a132c12ebf52c72e02` in
+`rmems/synth-data-engineering`. Evidence includes SHA-256 digests of the source
+candidate, task object, proposal, independently counted rows and verdict
+record. These use UTF-8 JSON with sorted keys, compact separators, ASCII
+escapes and no trailing newline. The verdict digest covers all evidence fields,
+including the simulated label when present in the response, before the digest
+itself is appended. Other response origins are recorded as unspecified.
+The [provenance and scope](#provenance-and-scope) section records the origin of
+the toy rows. The entire family and all derived responses stay in public
+development and are excluded from scored holdouts.
+
+Exact row matching can support a future binary reward for the returned rows
+on these fixed inputs. Evaluating the proposed SQL or its generalization
+would require separate evidence. The shared Factory conventions for family,
+split, source revision and input binding apply here. These artifacts have
+no tool action or observation trace, `training_view`, provider identity or
+route-specific rights evidence. They are producer-side fixtures, outside
+the shared trajectory export, teacher transport and training admission.

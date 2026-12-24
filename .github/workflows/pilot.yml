@@ -22,3 +22,9 @@ jobs:
       - run: cargo clippy --locked --offline --all-targets -- -D warnings
       - run: cargo test --locked --offline
       - run: python scripts/verify.py
+      - name: Verify blinded rehearsal determinism
+        shell: bash
+        run: |
+          first=$(python -B scripts/verify_blinded.py) || exit 1
+          second=$(python -B scripts/verify_blinded.py) || exit 1
+          test "$first" = "$second"
