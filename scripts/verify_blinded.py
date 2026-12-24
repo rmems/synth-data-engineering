@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 from collections import Counter
-from operator import itemgetter
 from pathlib import Path
 
 from verify import LINEAGE, ROOT, SEEDS, read_json, reference, require
@@ -76,10 +75,13 @@ def row_has_integer_fields(row):
     )
 
 
+def count_row_pairs(rows):
+    return Counter((row["customer_id"], row["completed_orders"]) for row in rows)
+
+
 def compare_rows(rows, expected):
-    row_pair = itemgetter("customer_id", "completed_orders")
-    returned = Counter(map(row_pair, rows))
-    wanted = Counter(map(row_pair, expected))
+    returned = count_row_pairs(rows)
+    wanted = count_row_pairs(expected)
     if returned == wanted:
         return "passed", "all customer/count rows match with multiplicity"
 
