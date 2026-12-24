@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 from collections import Counter
+from operator import itemgetter
 from pathlib import Path
 
 from verify import LINEAGE, ROOT, SEEDS, read_json, reference, require
@@ -69,12 +70,16 @@ def blinded_task(candidate):
 def row_has_integer_fields(row):
     if not isinstance(row, dict) or row.keys() != ROW_KEYS:
         return False
-    return all(type(row[key]) is int for key in ROW_KEYS)
+    return all(
+        isinstance(row[key], int) and not isinstance(row[key], bool)
+        for key in ROW_KEYS
+    )
 
 
 def compare_rows(rows, expected):
-    returned = Counter((row["customer_id"], row["completed_orders"]) for row in rows)
-    wanted = Counter((row["customer_id"], row["completed_orders"]) for row in expected)
+    row_pair = itemgetter("customer_id", "completed_orders")
+    returned = Counter(map(row_pair, rows))
+    wanted = Counter(map(row_pair, expected))
     if returned == wanted:
         return "passed", "all customer/count rows match with multiplicity"
 
@@ -195,7 +200,7 @@ def main():
         try:
             response = read_json(Path(response_path))
             result = evidence(candidate, task_sha256, "standalone-response", response)
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             result = {"status": "unverified", "reason": "unreadable or invalid JSON response"}
         print(canonical(result))
         return {"passed": 0, "rejected": 1, "unverified": 2}[result["status"]]
