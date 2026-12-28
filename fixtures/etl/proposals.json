@@ -1,0 +1,22 @@
+{
+  "201": {
+    "task_sha256": "f0b8713866fe604e79536a159907af565f1c33561a8b277c0fee2d089ca90866",
+    "correct": [[3, null], [2, 34], [1, 23]],
+    "false-success": [[1, 34], [2, 23], [3, null]]
+  },
+  "202": {
+    "task_sha256": "da834dfa42565ae1108ce19e5fa6462b50fdceefc50ad6d0737b9f73be8a524e",
+    "correct": [[6, null], [5, 67], [4, 59]],
+    "false-success": [[4, 67], [5, 59], [6, null]]
+  },
+  "301": {
+    "task_sha256": "b514a7586aa9be73c95186ead4bc2fee92e3d969824efe8e8078175ef965b050",
+    "correct": [[13, null], [12, 38], [11, 26]],
+    "false-success": [[11, 38], [12, 26], [13, null]]
+  },
+  "302": {
+    "task_sha256": "a41c4f1326d54b10154a60270e5d61697425fa36f8d04acee1dba547e291dbcf",
+    "correct": [[23, null], [22, 31], [21, 29]],
+    "false-success": [[21, 31], [22, 29], [23, null]]
+  }
+}

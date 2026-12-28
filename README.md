@@ -84,3 +84,13 @@ split, source revision and input binding apply here. These artifacts have
 no tool action or observation trace, `training_view`, provider identity or
 route-specific rights evidence. They are producer-side fixtures, outside
 the shared trajectory export, teacher transport and training admission.
+
+## Offline ETL task packs
+
+Run `python -B scripts/verify_etl.py` from a Git checkout with Python 3.11 or
+later. It checks both versioned families twice against pinned fixtures and
+compares canonical JSON reports. Use `--task 201` to emit a solver-facing task
+and `--score 201 response.json` to verify a recorded response. Scoring exits 0
+for passed, 1 for rejected, and 2 for unverified. Share only the task envelope
+with a solver. See the [coordinator handoff](docs/etl-handoff.md) for split
+assignments, replay evidence, and Factory compatibility.

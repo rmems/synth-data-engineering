@@ -28,3 +28,5 @@ jobs:
           first=$(python -B scripts/verify_blinded.py) || exit 1
           second=$(python -B scripts/verify_blinded.py) || exit 1
           test "$first" = "$second"
+      - name: Verify ETL task families
+        run: python -B scripts/verify_etl.py

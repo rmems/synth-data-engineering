@@ -1,0 +1,40 @@
+{
+  "201": {
+    "family": "as-of-arrivals-v1",
+    "split": "public-development",
+    "seed": 201,
+    "inputs": {
+      "cutoff": 20,
+      "events": [[1, 7, 10], [2, 8, 12], [3, 9, 5]],
+      "versions": [[7, 3, 4, 11], [7, 10, 20, 23], [7, 10, 21, 99], [7, 10, 19, 12], [8, 5, 6, 34], [8, 13, 14, 88], [9, 7, 8, 77]]
+    }
+  },
+  "202": {
+    "family": "as-of-arrivals-v1",
+    "split": "public-development",
+    "seed": 202,
+    "inputs": {
+      "cutoff": 30,
+      "events": [[4, 17, 20], [5, 18, 22], [6, 19, 15]],
+      "versions": [[17, 13, 14, 41], [17, 20, 30, 59], [17, 20, 31, 91], [17, 20, 29, 42], [18, 15, 16, 67], [18, 23, 24, 85], [19, 17, 18, 73]]
+    }
+  },
+  "301": {
+    "family": "duplicate-reconciliation-v1",
+    "split": "held-out-rehearsal",
+    "seed": 301,
+    "inputs": {
+      "keys": [11, 12, 13],
+      "updates": [[11, 1, 9, 50], [11, 2, 3, 12], [11, 2, 7, 26], [11, 2, 7, 26], [12, 3, 5, 38], [14, 6, 6, 75]]
+    }
+  },
+  "302": {
+    "family": "duplicate-reconciliation-v1",
+    "split": "held-out-rehearsal",
+    "seed": 302,
+    "inputs": {
+      "keys": [21, 22, 23],
+      "updates": [[21, 1, 9, 53], [21, 2, 3, 19], [21, 2, 7, 29], [21, 2, 7, 29], [22, 3, 5, 31], [24, 6, 6, 72]]
+    }
+  }
+}
