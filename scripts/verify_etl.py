@@ -112,6 +112,10 @@ def verdict(response, task_sha256, expected):
     rows = response.get("rows")
     if not isinstance(rows, list) or not all(map(valid_row, rows)):
         return "unverified", "missing or invalid rows"
+    return compare_rows(rows, expected)
+
+
+def compare_rows(rows, expected):
     if Counter(map(tuple, rows)) == Counter(map(tuple, expected)):
         return "passed", "all key/value rows match with multiplicity"
     keys = {key for key, _ in rows}
@@ -159,6 +163,23 @@ def simulated(fixture, **fields):
     }
 
 
+def rehearsal_cases(fixture, correct, wrong, other_split):
+    return (
+        ("correct-permutation", simulated(fixture, rows=correct, proposed_sql="intentionally invalid SQL"),
+         "passed", "all key/value rows match with multiplicity"),
+        ("same-total-false-success", simulated(fixture, rows=wrong, claimed_success=True),
+         "rejected", "per-key values differ"),
+        ("join-fanout", simulated(fixture, rows=correct + correct[-1:]),
+         "rejected", "duplicate output key"),
+        ("dropped-unmatched", simulated(fixture, rows=[row for row in correct if row[1] is not None]),
+         "rejected", "missing or unexpected output keys"),
+        ("cross-split", simulated({**fixture, "split": other_split}, rows=correct),
+         "rejected", "task digest mismatch"),
+        ("sql-only", simulated(fixture, proposed_sql="SELECT 1"),
+         "unverified", "missing or invalid rows"),
+    )
+
+
 def rehearsal(tasks, revision):
     proposals = read_json(FIXTURES / "proposals.json")
     require(proposals.keys() == tasks.keys(), "proposal seed set changed")
@@ -179,20 +200,7 @@ def rehearsal(tasks, revision):
             f"seed {seed} must preserve the value multiset",
         )
         other = next(task for task in tasks.values() if task["split"] != fixture["split"])
-        cases = (
-            ("correct-permutation", simulated(fixture, rows=correct, proposed_sql="intentionally invalid SQL"),
-             "passed", "all key/value rows match with multiplicity"),
-            ("same-total-false-success", simulated(fixture, rows=wrong, claimed_success=True),
-             "rejected", "per-key values differ"),
-            ("join-fanout", simulated(fixture, rows=correct + correct[-1:]),
-             "rejected", "duplicate output key"),
-            ("dropped-unmatched", simulated(fixture, rows=[row for row in correct if row[1] is not None]),
-             "rejected", "missing or unexpected output keys"),
-            ("cross-split", simulated(other, rows=proposals[str(other["seed"])]["correct"]),
-             "rejected", "task digest mismatch"),
-            ("sql-only", simulated(fixture, proposed_sql="SELECT 1"),
-             "unverified", "missing or invalid rows"),
-        )
+        cases = rehearsal_cases(fixture, correct, wrong, other["split"])
         group = report[fixture["family"]]
         for case, response, status, reason in cases:
             result = evidence(fixture, response, revision, case)
@@ -200,6 +208,15 @@ def rehearsal(tasks, revision):
             group["counts"][status] += 1
             group["cases"].append(result)
     return report
+
+
+def score_file(fixture, path, revision):
+    try:
+        result = evidence(fixture, read_json(path), revision, "standalone-response")
+    except (OSError, ValueError, RecursionError):
+        result = {"status": "unverified", "reason": "unreadable or invalid JSON response"}
+    print(canonical(result))
+    return {"passed": 0, "rejected": 1, "unverified": 2}[result["status"]]
 
 
 def main():
@@ -218,12 +235,7 @@ def main():
         seed, path = args.score
         if seed not in tasks:
             parser.error(f"seed must be one of {', '.join(tasks)}")
-        try:
-            result = evidence(tasks[seed], read_json(Path(path)), revision, "standalone-response")
-        except (OSError, ValueError, RecursionError):
-            result = {"status": "unverified", "reason": "unreadable or invalid JSON response"}
-        print(canonical(result))
-        return {"passed": 0, "rejected": 1, "unverified": 2}[result["status"]]
+        return score_file(tasks[seed], Path(path), revision)
 
     first = canonical(rehearsal(tasks, revision))
     second = canonical(rehearsal(load_tasks(), revision))

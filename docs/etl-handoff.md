@@ -11,21 +11,28 @@ canonical reports before writing the report to stdout.
 | `duplicate-reconciliation-v1`, held-out rehearsal | 301, 302 | 2 | 8 | 2 |
 
 The temporal fixtures cover late arrivals, an inclusive arrival cutoff, exact
-effective-time matches, future versions, and unmatched events. The
+effective-time matches, future versions, and unmatched events. In both seeds,
+an older effective version arrives later than the correct winner while still
+meeting the cutoff. The
 reconciliation fixtures cover competing revisions, sequence tie-breaks,
-identical retries, unlisted keys, and unmatched keys. The Python oracles
+identical retries, unlisted keys, and unmatched keys. The last update for the
+contested key is a lower-sequence update in seed 301 and a lower-revision
+update in seed 302. The Python oracles
 compute expected rows from raw tables and compare key/value pairs as multisets.
 Proposals are stored separately and checked against the exact task digest.
 
 Each seed exercises a correct permutation, a false success claim attached to
-a same-total key swap, join fanout, a dropped unmatched output, a proposal from
-the other split, and a SQL-only submission. The SQL-only submission is
+a same-total key swap, join fanout, a dropped unmatched output, a correct response bound to a task digest with only the split changed, and a SQL-only submission. The SQL-only submission is
 unverified. SQL remains text in every case. The correct permutation even
 includes deliberately invalid SQL to exercise row-only scoring.
 
 Assignments apply to the whole versioned family, including every derived
 proposal. The verifier validates the fixed roster and rejects a response
-bound to the other split. The held-out rehearsal tests split enforcement.
+whose digest binds it to the other split. CI exercises prompt output and
+response-file scoring for all seeds, including both shortcut outputs, split
+tampering, SQL-only responses, malformed JSON, and missing response files.
+The original fixture and verdict evidence can be replayed from
+`3a17f6e71043f339dfc7aa8d9942dc698d6ea0b8`. The held-out rehearsal tests split enforcement.
 Its fixtures and authored answers are visible in this repository, so exclude
 this entire lineage from future blind evaluations and training.
 
