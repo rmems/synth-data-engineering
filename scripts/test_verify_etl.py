@@ -7,9 +7,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from verify_etl import FIXTURES, RESPONSE_FORMAT, digest, read_json
+from verify_etl import FIXTURES, RESPONSE_FORMAT, compare_rows, digest, read_json
 
 CLI = Path(__file__).with_name("verify_etl.py")
+EXPECTED_SEEDS = ("201", "202", "301", "302")
 
 
 def run_cli(*args):
@@ -39,19 +40,40 @@ def last_write(inputs):
 
 
 class EtlCliTests(unittest.TestCase):
-    def check_score(self, seed, path, exit_code, status, reason):
+    def load_proposals(self, path):
+        proposals = read_json(path)
+        self.assertEqual(set(proposals), set(EXPECTED_SEEDS), "unexpected proposal seed roster")
+        return proposals
+
+    def check_score(self, seed, path, expected):
         result = run_cli("--score", seed, str(path))
-        self.assertEqual(result.returncode, exit_code, result.stderr)
         evidence = json.loads(result.stdout)
-        self.assertEqual((evidence["status"], evidence["reason"]), (status, reason))
+        outcome = result.returncode, evidence["status"], evidence["reason"]
+        self.assertEqual(outcome, expected, result.stderr)
+
+    def test_incomplete_proposal_rosters_fail(self):
+        complete = dict.fromkeys(EXPECTED_SEEDS, {})
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "proposals.json"
+            for seed in EXPECTED_SEEDS:
+                with self.subTest(omitted=seed):
+                    incomplete = complete.copy()
+                    del incomplete[seed]
+                    path.write_text(json.dumps(incomplete), encoding="utf-8")
+                    with self.assertRaisesRegex(AssertionError, "unexpected proposal seed roster"):
+                        self.load_proposals(path)
+            path.write_text("{}", encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "unexpected proposal seed roster"):
+                self.load_proposals(path)
 
     def test_task_and_score(self):
-        proposals = read_json(FIXTURES / "proposals.json")
+        proposals = self.load_proposals(FIXTURES / "proposals.json")
         shortcuts = {
             "as-of-arrivals-v1": arrival_only,
             "duplicate-reconciliation-v1": last_write,
         }
-        for seed, proposal in proposals.items():
+        for seed in EXPECTED_SEEDS:
+            proposal = proposals[seed]
             with self.subTest(seed=seed), tempfile.TemporaryDirectory() as directory:
                 result = run_cli("--task", seed)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -90,13 +112,27 @@ class EtlCliTests(unittest.TestCase):
                 for fields, code, status, reason in cases:
                     with self.subTest(fields=fields):
                         path.write_text(json.dumps(response | fields), encoding="utf-8")
-                        self.check_score(seed, path, code, status, reason)
+                        self.check_score(seed, path, (code, status, reason))
                 path.write_text("{", encoding="utf-8")
                 for invalid_path in (path, path.with_name("missing.json")):
                     self.check_score(
-                        seed, invalid_path, 2, "unverified",
-                        "unreadable or invalid JSON response",
+                        seed, invalid_path,
+                        (2, "unverified", "unreadable or invalid JSON response"),
                     )
+
+
+class RowComparisonTests(unittest.TestCase):
+    def test_row_comparison_outcomes(self):
+        expected = [[1, 23], [2, None]]
+        cases = (
+            (expected[::-1], ("passed", "all key/value rows match with multiplicity")),
+            ([[1, None], [2, 23]], ("rejected", "per-key values differ")),
+            (expected + expected[:1], ("rejected", "duplicate output key")),
+            (expected[:1], ("rejected", "missing or unexpected output keys")),
+        )
+        for rows, verdict in cases:
+            with self.subTest(rows=rows):
+                self.assertEqual(compare_rows(rows, expected), verdict)
 
 
 if __name__ == "__main__":
