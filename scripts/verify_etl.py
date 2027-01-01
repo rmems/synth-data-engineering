@@ -116,7 +116,9 @@ def verdict(response, task_sha256, expected):
 
 
 def compare_rows(rows, expected):
-    if Counter(map(tuple, rows)) == Counter(map(tuple, expected)):
+    returned_counts = dict(Counter(map(tuple, rows)))
+    expected_counts = dict(Counter(map(tuple, expected)))
+    if returned_counts == expected_counts:
         return "passed", "all key/value rows match with multiplicity"
     keys = {key for key, _ in rows}
     if len(keys) != len(rows):
