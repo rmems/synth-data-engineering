@@ -47,9 +47,10 @@ class EtlCliTests(unittest.TestCase):
 
     def check_score(self, seed, path, expected):
         result = run_cli("--score", seed, str(path))
+        exit_code, status, reason = expected
+        self.assertEqual(result.returncode, exit_code, result.stderr)
         evidence = json.loads(result.stdout)
-        outcome = result.returncode, evidence["status"], evidence["reason"]
-        self.assertEqual(outcome, expected, result.stderr)
+        self.assertEqual((evidence["status"], evidence["reason"]), (status, reason))
 
     def test_incomplete_proposal_rosters_fail(self):
         complete = dict.fromkeys(EXPECTED_SEEDS, {})
